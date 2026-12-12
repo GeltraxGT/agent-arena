@@ -249,10 +249,12 @@ def parse_row(line):
 
     Quoted fields may contain commas; a doubled quote inside a quoted
     field is an escaped quote. Raises ValueError on an unterminated
-    quoted field. An empty line is one empty field.
+    quoted field or junk after a closing quote. Empty line -> [].
     """
     if not isinstance(line, str):
         raise ValueError("parse_row expects a string")
+    if line == "":
+        return []
     fields = []
     current = []
     i = 0
@@ -277,11 +279,9 @@ def parse_row(line):
                     i += 1
             if not closed:
                 raise ValueError("unterminated quoted field")
-            # After a closing quote only a comma or end-of-line is valid;
-            # tolerate stray characters by appending them literally.
-            while i < n and line[i] != ",":
-                current.append(line[i])
-                i += 1
+            # After a closing quote only a comma or end-of-line is valid.
+            if i < n and line[i] != ",":
+                raise ValueError("unexpected character after closing quote")
         else:
             while i < n and line[i] != ",":
                 current.append(line[i])
@@ -311,7 +311,6 @@ def format_row(fields):
             or '"' in field
             or "\\n" in field
             or "\\r" in field
-            or field != field.strip()
             or (len(fields) == 1 and field == "")
         )
         if needs_quotes:
@@ -327,6 +326,8 @@ _CSV_MINIMAL = '''"""CSV row parser/formatter (minimal strategy)."""
 
 
 def parse_row(line):
+    if line == "":
+        return []
     fields, current, i, n = [], [], 0, len(line)
     while True:
         if i < n and line[i] == '"':
@@ -343,9 +344,8 @@ def parse_row(line):
                 else:
                     current.append(line[i])
                     i += 1
-            while i < n and line[i] != ",":
-                current.append(line[i])
-                i += 1
+            if i < n and line[i] != ",":
+                raise ValueError("unexpected character after closing quote")
         else:
             while i < n and line[i] != ",":
                 current.append(line[i])
@@ -374,6 +374,8 @@ _CSV_MINIMAL_FIXED = '''"""CSV row parser/formatter (minimal strategy, quoting r
 
 
 def parse_row(line):
+    if line == "":
+        return []
     fields, current, i, n = [], [], 0, len(line)
     while True:
         if i < n and line[i] == '"':
@@ -390,9 +392,8 @@ def parse_row(line):
                 else:
                     current.append(line[i])
                     i += 1
-            while i < n and line[i] != ",":
-                current.append(line[i])
-                i += 1
+            if i < n and line[i] != ",":
+                raise ValueError("unexpected character after closing quote")
         else:
             while i < n and line[i] != ",":
                 current.append(line[i])
@@ -414,8 +415,7 @@ def format_row(fields):
     parts = []
     for field in fields:
         if ("," in field or '"' in field or "\\n" in field or "\\r" in field
-                or field != field.strip()
-                or (len(fields) == 1 and field == "")):
+                    or (len(fields) == 1 and field == "")):
             parts.append('"' + field.replace('"', '""') + '"')
         else:
             parts.append(field)
@@ -649,42 +649,38 @@ def total_covered(intervals):
 # ---------------------------------------------------------------------------
 # password-strength: module password.py, strength(pw) 0..4 / is_strong(pw)
 #
-# Scoring shared by careful/minimal: one point each for length >= 8,
-# mixed case, a digit, and a symbol (max 4). Careful additionally caps
-# known common passwords at 1. is_strong is strength >= 3.
+# Spec scoring: one point each for length >= 8, length >= 12 or mixed
+# case, a digit, and a symbol (max 4); exact common passwords score 0.
+# Careful implements it fully; minimal omits the common penalty until
+# fix evidence; swift builds up criteria and never penalises common.
 # ---------------------------------------------------------------------------
 
 _PASSWORD_CAREFUL = '''"""Password strength scorer (careful strategy)."""
 
 _COMMON = {
-    "password", "password1", "123456", "1234567", "12345678",
-    "123456789", "1234567890", "111111", "000000", "qwerty", "abc123",
-    "letmein", "admin", "iloveyou", "monkey", "dragon", "football",
-    "sunshine", "master", "shadow", "superman", "trustno1", "welcome",
-    "login", "princess", "solo", "starwars", "whatever", "freedom",
+    "password", "123456", "123456789", "qwerty", "letmein", "admin",
+    "welcome", "monkey", "dragon", "iloveyou", "abc123", "football",
 }
 
 
 def strength(pw):
-    """Score a password 0..4: length, case mix, digit, symbol.
+    """Score a password 0..4, one point per independent criterion.
 
-    One point each for length >= 8, mixed upper/lower case, a digit and
-    a symbol. A known common password is capped at 1 no matter how it
-    scores on the other criteria.
+    Points: length >= 8; length >= 12 or mixed upper/lower case; a
+    digit; a symbol (non-alphanumeric, non-whitespace). An exact
+    case-insensitive match with a known common password scores 0.
     """
     if not isinstance(pw, str):
         raise TypeError("strength expects a string")
-    score = 0
-    if len(pw) >= 8:
-        score += 1
-    if any(c.islower() for c in pw) and any(c.isupper() for c in pw):
-        score += 1
-    if any(c.isdigit() for c in pw):
-        score += 1
-    if any(not c.isalnum() for c in pw):
-        score += 1
     if pw.lower() in _COMMON:
-        score = min(score, 1)
+        return 0
+    score = sum([
+        len(pw) >= 8,
+        len(pw) >= 12 or (any(c.islower() for c in pw)
+                          and any(c.isupper() for c in pw)),
+        any(c.isdigit() for c in pw),
+        any(not c.isalnum() and not c.isspace() for c in pw),
+    ])
     return max(0, min(4, score))
 
 
@@ -698,12 +694,14 @@ _PASSWORD_MINIMAL = '''"""Password strength scorer (minimal strategy)."""
 
 
 def strength(pw):
-    return sum([
+    score = sum([
         len(pw) >= 8,
-        any(c.islower() for c in pw) and any(c.isupper() for c in pw),
+        len(pw) >= 12 or (any(c.islower() for c in pw)
+                          and any(c.isupper() for c in pw)),
         any(c.isdigit() for c in pw),
-        any(not c.isalnum() for c in pw),
+        any(not c.isalnum() and not c.isspace() for c in pw),
     ])
+    return score
 
 
 def is_strong(pw):
@@ -711,19 +709,21 @@ def is_strong(pw):
 '''
 
 _PASSWORD_MINIMAL_FIXED = '''"""Password strength scorer (minimal strategy, common penalty)."""
-_COMMON = {"password", "password1", "123456", "12345678", "123456789",
-           "qwerty", "abc123", "letmein", "admin", "iloveyou", "monkey",
-           "dragon", "football", "welcome", "111111", "sunshine"}
+_COMMON = {"password", "123456", "123456789", "qwerty", "letmein", "admin",
+           "welcome", "monkey", "dragon", "iloveyou", "abc123", "football"}
 
 
 def strength(pw):
+    if pw.lower() in _COMMON:
+        return 0
     score = sum([
         len(pw) >= 8,
-        any(c.islower() for c in pw) and any(c.isupper() for c in pw),
+        len(pw) >= 12 or (any(c.islower() for c in pw)
+                          and any(c.isupper() for c in pw)),
         any(c.isdigit() for c in pw),
-        any(not c.isalnum() for c in pw),
+        any(not c.isalnum() and not c.isspace() for c in pw),
     ])
-    return min(score, 1) if pw.lower() in _COMMON else score
+    return score
 
 
 def is_strong(pw):
@@ -770,11 +770,12 @@ def strength(pw):
     score = 0
     if len(pw) >= 8:
         score += 1
-    if any(c.islower() for c in pw) and any(c.isupper() for c in pw):
+    if len(pw) >= 12 or (any(c.islower() for c in pw)
+                          and any(c.isupper() for c in pw)):
         score += 1
     if any(c.isdigit() for c in pw):
         score += 1
-    if any(not c.isalnum() for c in pw):
+    if any(not c.isalnum() and not c.isspace() for c in pw):
         score += 1
     return min(4, score)
 

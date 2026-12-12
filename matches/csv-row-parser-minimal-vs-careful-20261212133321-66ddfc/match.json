@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "match_id": "csv-row-parser-minimal-vs-careful-20261212133321-66ddfc",
+  "spec_id": "csv-row-parser",
+  "title": "CSV row parser and formatter",
+  "recorded_at": "2026-12-12T13:33:22.162417+00:00",
+  "agents": [
+    {
+      "id": "minimal",
+      "strategy": "minimal"
+    },
+    {
+      "id": "careful",
+      "strategy": "careful"
+    }
+  ],
+  "scores": {
+    "minimal": {
+      "tests_passed": 13,
+      "tests_total": 13,
+      "pass_rate": 1.0,
+      "runtime_ms": 71.495,
+      "lines": 46,
+      "correctness_points": 70.0,
+      "runtime_points": 11.0499,
+      "size_points": 8.4906,
+      "total": 89.5405,
+      "failed": false
+    },
+    "careful": {
+      "tests_passed": 13,
+      "tests_total": 13,
+      "pass_rate": 1.0,
+      "runtime_ms": 85.553,
+      "lines": 70,
+      "correctness_points": 70.0,
+      "runtime_points": 10.5059,
+      "size_points": 6.9231,
+      "total": 87.429,
+      "failed": false
+    }
+  },
+  "winner": "minimal",
+  "margin": 2.1115,
+  "duration_ms": 941,
+  "paths": {
+    "events": "events.jsonl",
+    "solutions": {
+      "minimal": "solutions/minimal",
+      "careful": "solutions/careful"
+    }
+  }
+}

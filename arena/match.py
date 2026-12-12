@@ -565,7 +565,13 @@ def _record_match(record_dir, metadata, work_dir, agents, module, test_file):
         if not (isinstance(entry, dict)
                 and entry.get("match_id") == metadata["match_id"])
     ]
-    index["matches"].append(metadata)
+    # Index entries carry paths relative to the matches/ directory so the
+    # web UI can resolve them without knowing the on-disk layout; the
+    # per-match match.json keeps paths relative to the match directory.
+    entry = dict(metadata)
+    entry["dir"] = metadata["match_id"]
+    entry["events"] = f"{metadata['match_id']}/events.jsonl"
+    index["matches"].append(entry)
     tmp_path = index_path.with_suffix(".json.tmp")
     tmp_path.write_text(json.dumps(index, indent=2) + "\n", encoding="utf-8")
     tmp_path.replace(index_path)

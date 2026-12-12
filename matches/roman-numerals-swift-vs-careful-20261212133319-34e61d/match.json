@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "match_id": "roman-numerals-swift-vs-careful-20261212133319-34e61d",
+  "spec_id": "roman-numerals",
+  "title": "Roman numeral converter",
+  "recorded_at": "2026-12-12T13:33:21.089243+00:00",
+  "agents": [
+    {
+      "id": "swift",
+      "strategy": "swift"
+    },
+    {
+      "id": "careful",
+      "strategy": "careful"
+    }
+  ],
+  "scores": {
+    "swift": {
+      "tests_passed": 8,
+      "tests_total": 12,
+      "pass_rate": 0.666667,
+      "runtime_ms": 110.084,
+      "lines": 21,
+      "correctness_points": 46.6667,
+      "runtime_points": 9.6748,
+      "size_points": 11.1111,
+      "total": 67.4526,
+      "failed": false
+    },
+    "careful": {
+      "tests_passed": 12,
+      "tests_total": 12,
+      "pass_rate": 1.0,
+      "runtime_ms": 85.717,
+      "lines": 38,
+      "correctness_points": 70.0,
+      "runtime_points": 10.4999,
+      "size_points": 9.1837,
+      "total": 89.6836,
+      "failed": false
+    }
+  },
+  "winner": "careful",
+  "margin": 22.231,
+  "duration_ms": 1278,
+  "paths": {
+    "events": "events.jsonl",
+    "solutions": {
+      "swift": "solutions/swift",
+      "careful": "solutions/careful"
+    }
+  }
+}
