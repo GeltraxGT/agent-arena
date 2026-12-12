@@ -1,0 +1,41 @@
+{
+  "id": "interval-merger",
+  "title": "Interval merger",
+  "goal": "Merge overlapping or touching integer intervals and measure coverage.",
+  "module": "intervals.py",
+  "max_fix_attempts": 2,
+  "requirements": [
+    "Module intervals.py provides merge(intervals) -> list[tuple] and total_covered(intervals) -> int.",
+    "Each interval is a (start, end) pair of ints with start <= end; list pairs such as [1, 3] are accepted as input, and merge always returns a list of tuples.",
+    "merge([]) == []; merge([(2,5)]) == [(2,5)]; a zero-length interval is kept: merge([(3,3)]) == [(3,3)].",
+    "merge returns intervals sorted by start (then end), regardless of input order, with disjoint intervals unchanged.",
+    "Overlapping intervals merge into one spanning the union: merge([(1,4),(3,6),(10,12)]) == [(1,6),(10,12)]; nested intervals are absorbed: merge([(1,10),(2,3)]) == [(1,10)]; duplicates collapse to one.",
+    "Touching intervals also merge: merge([(1,3),(3,5)]) == [(1,5)].",
+    "Negative coordinates work the same way: merge([(-5,-1),(-3,0),(2,2)]) == [(-5,0),(2,2)].",
+    "merge raises ValueError if any interval has start > end.",
+    "total_covered returns the sum of (end - start) over the merged intervals, so overlaps are never double-counted: total_covered([]) == 0, total_covered([(1,4),(3,6),(6,8)]) == 7, total_covered([(2,2)]) == 0.",
+    "total_covered raises ValueError if any interval has start > end."
+  ],
+  "examples": [
+    {
+      "call": "merge([(1, 3), (3, 5)])",
+      "expect": "[(1, 5)]"
+    },
+    {
+      "call": "merge([(9, 10), (1, 2)])",
+      "expect": "[(1, 2), (9, 10)]"
+    },
+    {
+      "call": "total_covered([(1, 4), (3, 6)])",
+      "expect": "5"
+    },
+    {
+      "call": "merge([(5, 2)])",
+      "expect": "ValueError"
+    }
+  ],
+  "tests": {
+    "file": "test_project.py",
+    "source": "import unittest\nfrom intervals import merge, total_covered\n\nclass MergeTest(unittest.TestCase):\n    def test_empty_and_single(self):\n        self.assertEqual(merge([]), [])\n        self.assertEqual(merge([(2, 5)]), [(2, 5)])\n        self.assertEqual(merge([(3, 3)]), [(3, 3)])\n    def test_sorted_disjoint_unchanged(self):\n        self.assertEqual(merge([(1, 2), (4, 6), (9, 10)]), [(1, 2), (4, 6), (9, 10)])\n    def test_unsorted_input_sorted_output(self):\n        self.assertEqual(merge([(9, 10), (1, 2), (4, 6)]), [(1, 2), (4, 6), (9, 10)])\n    def test_overlapping_merged(self):\n        self.assertEqual(merge([(1, 4), (3, 6), (10, 12)]), [(1, 6), (10, 12)])\n        self.assertEqual(merge([(1, 10), (2, 3), (4, 5)]), [(1, 10)])\n    def test_touching_merged(self):\n        self.assertEqual(merge([(1, 3), (3, 5)]), [(1, 5)])\n        self.assertEqual(merge([(5, 7), (1, 3), (3, 5)]), [(1, 7)])\n    def test_duplicates_and_negatives(self):\n        self.assertEqual(merge([(1, 3), (1, 3)]), [(1, 3)])\n        self.assertEqual(merge([(-5, -1), (-3, 0), (2, 2)]), [(-5, 0), (2, 2)])\n    def test_list_pairs_accepted_tuples_returned(self):\n        result = merge([[1, 3], [2, 4]])\n        self.assertEqual(result, [(1, 4)])\n        self.assertIsInstance(result[0], tuple)\n    def test_invalid_interval(self):\n        with self.assertRaises(ValueError):\n            merge([(5, 2)])\n        with self.assertRaises(ValueError):\n            merge([(1, 2), (9, 4)])\n\nclass TotalCoveredTest(unittest.TestCase):\n    def test_totals(self):\n        self.assertEqual(total_covered([]), 0)\n        self.assertEqual(total_covered([(1, 4)]), 3)\n        self.assertEqual(total_covered([(1, 3), (5, 9)]), 6)\n        self.assertEqual(total_covered([(2, 2)]), 0)\n    def test_overlap_not_double_counted_and_invalid(self):\n        self.assertEqual(total_covered([(1, 4), (3, 6), (6, 8)]), 7)\n        with self.assertRaises(ValueError):\n            total_covered([(3, 1)])\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+  }
+}
