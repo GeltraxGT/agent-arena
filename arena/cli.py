@@ -147,7 +147,7 @@ def _score_rows(result, agents: list[str]) -> list[dict]:
             "tests_total": _get(breakdown, "tests_total", "total"),
             "runtime_ms": _get(breakdown, "runtime_ms", "runtime"),
             "lines": _get(breakdown, "lines", "line_count"),
-            "score": _get(breakdown, "score", "total_score", "points"),
+            "score": _get(breakdown, "total", "score", "total_score", "points"),
             "runnable": _get(breakdown, "runnable", "ran"),
             "status": _get(breakdown, "status", "state"),
             "error": _get(breakdown, "error", "failure", "failed_reason"),
