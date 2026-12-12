@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "match_id": "password-strength-swift-vs-careful-20261212133323-32fbf5",
+  "spec_id": "password-strength",
+  "title": "Password strength scorer",
+  "recorded_at": "2026-12-12T13:33:24.590551+00:00",
+  "agents": [
+    {
+      "id": "swift",
+      "strategy": "swift"
+    },
+    {
+      "id": "careful",
+      "strategy": "careful"
+    }
+  ],
+  "scores": {
+    "swift": {
+      "tests_passed": 9,
+      "tests_total": 10,
+      "pass_rate": 0.9,
+      "runtime_ms": 78.967,
+      "lines": 15,
+      "correctness_points": 63.0,
+      "runtime_points": 10.754,
+      "size_points": 12.0,
+      "total": 85.754,
+      "failed": false
+    },
+    "careful": {
+      "tests_passed": 10,
+      "tests_total": 10,
+      "pass_rate": 1.0,
+      "runtime_ms": 94.602,
+      "lines": 26,
+      "correctness_points": 70.0,
+      "runtime_points": 10.1832,
+      "size_points": 10.4651,
+      "total": 90.6484,
+      "failed": false
+    }
+  },
+  "winner": "careful",
+  "margin": 4.8944,
+  "duration_ms": 1028,
+  "paths": {
+    "events": "events.jsonl",
+    "solutions": {
+      "swift": "solutions/swift",
+      "careful": "solutions/careful"
+    }
+  }
+}

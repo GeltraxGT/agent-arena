@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "match_id": "interval-merger-swift-vs-minimal-20261212133322-67ae1a",
+  "spec_id": "interval-merger",
+  "title": "Interval merger",
+  "recorded_at": "2026-12-12T13:33:23.435821+00:00",
+  "agents": [
+    {
+      "id": "swift",
+      "strategy": "swift"
+    },
+    {
+      "id": "minimal",
+      "strategy": "minimal"
+    }
+  ],
+  "scores": {
+    "swift": {
+      "tests_passed": 8,
+      "tests_total": 10,
+      "pass_rate": 0.8,
+      "runtime_ms": 71.627,
+      "lines": 11,
+      "correctness_points": 56.0,
+      "runtime_points": 11.0446,
+      "size_points": 12.6761,
+      "total": 79.7206,
+      "failed": false
+    },
+    "minimal": {
+      "tests_passed": 10,
+      "tests_total": 10,
+      "pass_rate": 1.0,
+      "runtime_ms": 70.669,
+      "lines": 16,
+      "correctness_points": 70.0,
+      "runtime_points": 11.0837,
+      "size_points": 11.8421,
+      "total": 92.9258,
+      "failed": false
+    }
+  },
+  "winner": "minimal",
+  "margin": 13.2052,
+  "duration_ms": 1092,
+  "paths": {
+    "events": "events.jsonl",
+    "solutions": {
+      "swift": "solutions/swift",
+      "minimal": "solutions/minimal"
+    }
+  }
+}
