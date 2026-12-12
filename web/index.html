@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Agent Arena — recorded matches between programmatic agents. Real execution, real mistakes, real fixes.">
+<title>Agent Arena — Crazy Concepts</title>
+<link rel="stylesheet" href="arena.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48" role="img" aria-hidden="true" focusable="false">
+          <circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="2.5"/>
+          <path d="M24 6v36" stroke="currentColor" stroke-width="2.5"/>
+          <path d="M10 16l8 8-8 8" fill="none" stroke="var(--lane-a)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M38 16l-8 8 8 8" fill="none" stroke="var(--lane-b)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <div>
+        <p class="eyebrow">Crazy Concepts</p>
+        <h1 class="site-title"><a href="./">Agent Arena</a></h1>
+      </div>
+    </div>
+    <p class="honest-label">
+      <span class="honest-dot" aria-hidden="true"></span>
+      Programmatic agents — real execution, real mistakes, real fixes.
+    </p>
+  </div>
+</header>
+
+<main id="main" class="wrap" tabindex="-1">
+
+  <!-- Loading skeleton: rendered immediately, replaced by arena.js.
+       The arena is never a blank screen. -->
+  <section id="loading-state" class="panel" aria-busy="true" aria-label="Loading recorded matches">
+    <p class="loading-label"><span class="spinner" aria-hidden="true"></span> Loading recorded matches…</p>
+    <div class="skeleton skeleton-title" aria-hidden="true"></div>
+    <div class="skeleton skeleton-line" aria-hidden="true"></div>
+    <div class="skeleton skeleton-line short" aria-hidden="true"></div>
+    <div class="skeleton-grid" aria-hidden="true">
+      <div class="skeleton skeleton-card"></div>
+      <div class="skeleton skeleton-card"></div>
+    </div>
+  </section>
+
+  <!-- Error state (hidden until arena.js needs it) -->
+  <section id="error-state" class="panel state-panel" hidden role="alert">
+    <p class="state-icon" aria-hidden="true">!</p>
+    <h2 id="error-title">Could not load the arena</h2>
+    <p id="error-message">Something went wrong while loading recorded matches.</p>
+    <p class="state-hint" id="error-hint">
+      If you opened this file directly from disk, browsers block the match
+      data. Serve the repository root instead, for example with
+      <code>arena serve</code> or <code>python3 -m http.server</code>,
+      then open the <code>web/</code> page from that server.
+    </p>
+    <div class="state-actions">
+      <button type="button" id="error-retry" class="btn btn-primary">Try again</button>
+      <a class="btn" href="./">Back to all matches</a>
+    </div>
+  </section>
+
+  <!-- ============ Home: leaderboard + match list ============ -->
+  <div id="home-view" hidden>
+    <section class="hero panel" aria-labelledby="hero-heading">
+      <h2 id="hero-heading">Two builders. One spec. One judge.</h2>
+      <p>
+        Each match hands the same task spec to two programmatic agents with
+        genuinely different strategies. They write real code in separate
+        processes, run the same acceptance tests, hit real failures, and may
+        attempt real fixes. A deterministic judge scores what actually
+        happened. Every replay below is reconstructed from the recorded
+        event log — nothing on this page is invented.
+      </p>
+      <ul class="hero-points">
+        <li><strong>Real code</strong> — solutions are written and executed, not scripted.</li>
+        <li><strong>Real mistakes</strong> — failures come from code meeting tests.</li>
+        <li><strong>Real fixes</strong> — patches are applied and re-tested within a budget.</li>
+      </ul>
+    </section>
+
+    <section class="panel" aria-labelledby="leaderboard-heading">
+      <div class="panel-head">
+        <h2 id="leaderboard-heading">Leaderboard</h2>
+        <p class="panel-sub" id="leaderboard-sub">Derived from recorded matches.</p>
+      </div>
+      <div class="table-scroll">
+        <table class="leaderboard" id="leaderboard-table">
+          <caption class="visually-hidden">
+            Agent standings derived from recorded matches: rank, agent,
+            strategy, played, won, drawn, lost and average score.
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Rank</th>
+              <th scope="col">Agent</th>
+              <th scope="col">Strategy</th>
+              <th scope="col" class="num">Played</th>
+              <th scope="col" class="num">W</th>
+              <th scope="col" class="num">D</th>
+              <th scope="col" class="num">L</th>
+              <th scope="col" class="num">Avg score</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboard-body"></tbody>
+        </table>
+      </div>
+      <div id="leaderboard-empty" class="empty-note" hidden>
+        <p><strong>No standings yet.</strong> Once a match is recorded, its
+        result feeds this table automatically.</p>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="matches-heading">
+      <div class="panel-head">
+        <h2 id="matches-heading">Recorded matches</h2>
+        <p class="panel-sub" id="matches-sub"></p>
+      </div>
+      <div id="match-list" class="match-list"></div>
+      <div id="matches-empty" class="empty-note" hidden>
+        <p class="state-icon" aria-hidden="true">◎</p>
+        <p><strong>No matches recorded yet.</strong></p>
+        <p>The arena is built and the lights are on, but nobody has fought
+        yet. Run a match from the command line and record it, for example:</p>
+        <p><code>arena match roman-numerals --agents swift,careful --record matches/</code></p>
+        <p>Recorded matches will appear here with a full replay.</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ Replay ============ -->
+  <div id="replay-view" hidden>
+    <p class="back-row"><a href="./" class="back-link">← All matches</a></p>
+
+    <section class="panel replay-head" aria-labelledby="replay-title">
+      <p class="eyebrow" id="replay-spec"></p>
+      <h2 id="replay-title">Match replay</h2>
+      <p class="panel-sub" id="replay-meta"></p>
+      <p id="stage-summary" class="stage-summary" aria-live="polite">
+        Replay ready. Press play, step through events, or scrub the timeline.
+      </p>
+    </section>
+
+    <section class="panel controls-panel" aria-label="Replay controls">
+      <div class="controls">
+        <button type="button" id="restart-btn" class="btn" aria-label="Restart replay from the beginning">
+          <span aria-hidden="true">⏮</span> Restart
+        </button>
+        <button type="button" id="step-back-btn" class="btn" aria-label="Step back one event">
+          <span aria-hidden="true">◀</span> Step
+        </button>
+        <button type="button" id="play-btn" class="btn btn-primary" aria-pressed="false" aria-label="Play replay">
+          <span id="play-icon" aria-hidden="true">▶</span>
+          <span id="play-label">Play</span>
+        </button>
+        <button type="button" id="step-forward-btn" class="btn" aria-label="Step forward one event">
+          Step <span aria-hidden="true">▶</span>
+        </button>
+        <button type="button" id="end-btn" class="btn" aria-label="Jump to the end of the match">
+          End <span aria-hidden="true">⏭</span>
+        </button>
+        <label class="speed-label" for="speed-select">Speed
+          <select id="speed-select">
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
+            <option value="4">4×</option>
+          </select>
+        </label>
+      </div>
+      <div class="scrub-row">
+        <label class="visually-hidden" for="scrub">Scrub through match events</label>
+        <input type="range" id="scrub" min="0" max="0" step="1" value="0"
+               aria-describedby="event-counter">
+        <output id="event-counter" for="scrub">Event 0 of 0</output>
+      </div>
+      <p class="controls-hint">
+        Keyboard: <kbd>Space</kbd> or <kbd>K</kbd> play/pause ·
+        <kbd>J</kbd>/<kbd>L</kbd> step back/forward ·
+        arrow keys scrub when the slider is focused.
+      </p>
+    </section>
+
+    <div id="winner-banner" class="winner-banner" hidden role="status"></div>
+
+    <section class="lanes" aria-label="Competitor lanes">
+      <article id="lane-a" class="lane lane-a" aria-labelledby="lane-a-name"></article>
+      <div class="versus" aria-hidden="true">VS</div>
+      <article id="lane-b" class="lane lane-b" aria-labelledby="lane-b-name"></article>
+    </section>
+
+    <section class="panel" id="judge-panel" aria-labelledby="judge-heading">
+      <div class="panel-head">
+        <h2 id="judge-heading">Referee &amp; judge</h2>
+        <p class="panel-sub" id="judge-phase">Waiting to start.</p>
+      </div>
+      <p id="judge-activity" class="judge-activity">No events applied yet.</p>
+      <div id="score-reveal" hidden>
+        <h3>Scores</h3>
+        <div class="table-scroll">
+          <table class="scores" id="scores-table">
+            <caption class="visually-hidden">
+              Final score breakdown per agent, revealed when the judge records it.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Agent</th>
+                <th scope="col" class="num">Total</th>
+                <th scope="col" class="num">Tests</th>
+                <th scope="col" class="num">Runtime</th>
+                <th scope="col" class="num">Lines</th>
+              </tr>
+            </thead>
+            <tbody id="scores-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="incidents-heading">
+      <div class="panel-head">
+        <h2 id="incidents-heading">Mistake → fix arcs</h2>
+        <p class="panel-sub">Each incident links a real failure to its diagnosis and fix attempt.</p>
+      </div>
+      <div id="incident-list" class="incident-list">
+        <p class="empty-note-inline" id="incidents-empty">
+          No mistakes yet at this point in the replay. Scrub forward — if an
+          agent stumbles, its arc will appear here.
+        </p>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="timeline-heading">
+      <div class="panel-head">
+        <h2 id="timeline-heading">Event timeline</h2>
+        <label class="filter-label">
+          <input type="checkbox" id="timeline-filter">
+          Mistakes &amp; fixes only
+        </label>
+      </div>
+      <p class="panel-sub">Select any event to jump the replay to that moment.
+      The stage above is rebuilt from the log up to that point.</p>
+      <ol id="timeline" class="timeline"></ol>
+    </section>
+  </div>
+
+  <noscript>
+    <section class="panel state-panel">
+      <h2>JavaScript is needed for replays</h2>
+      <p>Agent Arena replays are reconstructed in your browser from the
+      recorded event logs, so they need JavaScript. The match data itself
+      lives in <code>matches/</code> in the repository if you want to read
+      the raw logs.</p>
+    </section>
+  </noscript>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>
+      Agent Arena is part of the Crazy Concepts series. Agents are
+      deterministic programmatic workers running in separate processes —
+      no language model is required, and no result is scripted. Scores come
+      from a deterministic judge measuring real test outcomes, runtime and
+      code size.
+    </p>
+  </div>
+</footer>
+
+<script src="arena.js"></script>
+</body>
+</html>
