@@ -1,0 +1,42 @@
+{
+  "id": "roman-numerals",
+  "title": "Roman numeral converter",
+  "goal": "Convert integers 1..3999 to roman numerals and back.",
+  "module": "roman.py",
+  "max_fix_attempts": 2,
+  "requirements": [
+    "Module roman.py provides to_roman(n: int) -> str and from_roman(s: str) -> int.",
+    "to_roman accepts integers from 1 to 3999 inclusive and returns the canonical uppercase roman numeral (e.g. 1994 -> 'MCMXCIV', 3999 -> 'MMMCMXCIX').",
+    "to_roman raises ValueError for any integer outside 1..3999 (0, negatives, 4000 and above).",
+    "Canonical form uses subtractive pairs IV, IX, XL, XC, CD, CM; V, L and D never repeat; I, X, C and M repeat at most three times.",
+    "from_roman returns the integer value of a canonical uppercase roman numeral in 1..3999.",
+    "from_roman raises ValueError for: the empty string; any character outside IVXLCDM (including lowercase letters, digits and spaces anywhere); non-canonical forms such as IIII, VX, IC, IL, XM, VV, LL, DD, XXXX, CCCC, MMMM, IIV and IXIX; and values above 3999.",
+    "Round-trip: from_roman(to_roman(n)) == n for every n in 1..3999."
+  ],
+  "examples": [
+    {
+      "call": "to_roman(1994)",
+      "expect": "'MCMXCIV'"
+    },
+    {
+      "call": "to_roman(3999)",
+      "expect": "'MMMCMXCIX'"
+    },
+    {
+      "call": "from_roman('XLIV')",
+      "expect": "44"
+    },
+    {
+      "call": "to_roman(4000)",
+      "expect": "ValueError"
+    },
+    {
+      "call": "from_roman('IIII')",
+      "expect": "ValueError"
+    }
+  ],
+  "tests": {
+    "file": "test_project.py",
+    "source": "import unittest\nfrom roman import to_roman, from_roman\n\nclass ToRomanTest(unittest.TestCase):\n    def test_units(self):\n        self.assertEqual([to_roman(n) for n in range(1, 10)],\n                         [\"I\",\"II\",\"III\",\"IV\",\"V\",\"VI\",\"VII\",\"VIII\",\"IX\"])\n    def test_tens_and_hundreds(self):\n        self.assertEqual(to_roman(40), \"XL\")\n        self.assertEqual(to_roman(90), \"XC\")\n        self.assertEqual(to_roman(400), \"CD\")\n        self.assertEqual(to_roman(900), \"CM\")\n    def test_subtractive_pairs(self):\n        for n, s in [(4,\"IV\"),(9,\"IX\"),(44,\"XLIV\"),(99,\"XCIX\"),\n                     (444,\"CDXLIV\"),(999,\"CMXCIX\")]:\n            self.assertEqual(to_roman(n), s)\n    def test_mixed_values(self):\n        self.assertEqual(to_roman(1994), \"MCMXCIV\")\n        self.assertEqual(to_roman(2024), \"MMXXIV\")\n        self.assertEqual(to_roman(3888), \"MMMDCCCLXXXVIII\")\n    def test_boundaries(self):\n        self.assertEqual(to_roman(1), \"I\")\n        self.assertEqual(to_roman(3999), \"MMMCMXCIX\")\n    def test_out_of_range(self):\n        for n in (0, -1, -100, 4000, 10000):\n            with self.assertRaises(ValueError):\n                to_roman(n)\n\nclass FromRomanTest(unittest.TestCase):\n    def test_basic_values(self):\n        for s, n in [(\"I\",1),(\"V\",5),(\"X\",10),(\"L\",50),(\"C\",100),(\"D\",500),(\"M\",1000)]:\n            self.assertEqual(from_roman(s), n)\n    def test_subtractive_values(self):\n        self.assertEqual(from_roman(\"MCMXCIV\"), 1994)\n        self.assertEqual(from_roman(\"XLIV\"), 44)\n        self.assertEqual(from_roman(\"MMMCMXCIX\"), 3999)\n    def test_round_trip_all(self):\n        for n in range(1, 4000):\n            self.assertEqual(from_roman(to_roman(n)), n)\n    def test_empty_and_bad_chars(self):\n        for s in (\"\", \"ABC\", \"iv\", \"XIV \", \" XIV\", \"X IV\", \"123\", \"I2\"):\n            with self.assertRaises(ValueError):\n                from_roman(s)\n    def test_non_canonical_rejected(self):\n        for s in (\"IIII\",\"VX\",\"IC\",\"IL\",\"XM\",\"VV\",\"LL\",\"DD\",\"XXXX\",\"CCCC\",\"MMMM\",\"IIV\",\"IXIX\"):\n            with self.assertRaises(ValueError):\n                from_roman(s)\n    def test_over_range_rejected(self):\n        with self.assertRaises(ValueError):\n            from_roman(\"MMMMCMXCIX\")\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+  }
+}

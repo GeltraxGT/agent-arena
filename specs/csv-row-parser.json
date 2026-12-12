@@ -1,0 +1,45 @@
+{
+  "id": "csv-row-parser",
+  "title": "CSV row parser and formatter",
+  "goal": "Parse and format a single CSV row with quoted fields.",
+  "module": "csvrow.py",
+  "max_fix_attempts": 2,
+  "requirements": [
+    "Module csvrow.py provides parse_row(line: str) -> list[str] and format_row(fields: list[str]) -> str for a single CSV row.",
+    "parse_row splits on commas: parse_row('a,b,c') == ['a','b','c'] and parse_row('one') == ['one'].",
+    "parse_row('') == [] (no fields). Empty fields are kept: parse_row('a,,c') == ['a','','c'], parse_row(',,') == ['','',''], parse_row('a,') == ['a',''], parse_row(',a') == ['','a'].",
+    "A field whose first character is a double quote is a quoted field: commas inside it are literal, and a doubled double-quote inside it is one literal quote. parse_row('\"a,b\",c') == ['a,b','c']; parse_row('\"\"\"\"') == ['\"']. Newlines inside a quoted field are literal characters of the field.",
+    "Spaces are never stripped: parse_row(' a , b ') == [' a ',' b '] and spaces inside quotes are preserved too.",
+    "A double quote that is not the first character of a field is a literal character: parse_row('a\"b,c') == ['a\"b','c'].",
+    "parse_row raises ValueError for an unterminated quoted field (e.g. '\"abc', '\"', '\"a\"\"') and for any character other than a comma immediately after a closing quote (e.g. '\"a\"b', '\"a\" ,b').",
+    "format_row joins fields with commas. A field is wrapped in double quotes if and only if it contains a comma, a double quote, a newline or a carriage return, or it is the only field and it is empty. Quotes inside a quoted field are escaped by doubling them. Spaces alone never cause quoting.",
+    "format_row([]) == '' and format_row(['']) == '\"\"' and format_row(['a','','b']) == 'a,,b'.",
+    "Round-trip: parse_row(format_row(fields)) == fields for every list of strings, including empty, single-empty, and fields containing commas, quotes and newlines."
+  ],
+  "examples": [
+    {
+      "call": "parse_row('\"a,b\",c')",
+      "expect": "['a,b', 'c']"
+    },
+    {
+      "call": "parse_row('')",
+      "expect": "[]"
+    },
+    {
+      "call": "format_row(['a,b', 'c'])",
+      "expect": "'\"a,b\",c'"
+    },
+    {
+      "call": "format_row([''])",
+      "expect": "'\"\"'"
+    },
+    {
+      "call": "parse_row('\"abc')",
+      "expect": "ValueError"
+    }
+  ],
+  "tests": {
+    "file": "test_project.py",
+    "source": "import unittest\nfrom csvrow import parse_row, format_row\n\nclass ParseRowTest(unittest.TestCase):\n    def test_simple_fields(self):\n        self.assertEqual(parse_row(\"a,b,c\"), [\"a\", \"b\", \"c\"])\n        self.assertEqual(parse_row(\"one\"), [\"one\"])\n    def test_empty_input_and_fields(self):\n        self.assertEqual(parse_row(\"\"), [])\n        self.assertEqual(parse_row('\"\"'), [\"\"])\n        self.assertEqual(parse_row(\"a,,c\"), [\"a\", \"\", \"c\"])\n        self.assertEqual(parse_row(\",,\"), [\"\", \"\", \"\"])\n        self.assertEqual(parse_row(\"a,\"), [\"a\", \"\"])\n        self.assertEqual(parse_row(\",a\"), [\"\", \"a\"])\n    def test_quoted_commas(self):\n        self.assertEqual(parse_row('\"a,b\",c'), [\"a,b\", \"c\"])\n        self.assertEqual(parse_row('\"a,b\",\"c,d\"'), [\"a,b\", \"c,d\"])\n    def test_escaped_quotes(self):\n        self.assertEqual(parse_row('\"say \"\"hi\"\"\",x'), ['say \"hi\"', \"x\"])\n        self.assertEqual(parse_row('\"\"\"\"'), ['\"'])\n    def test_spaces_preserved(self):\n        self.assertEqual(parse_row(\" a , b \"), [\" a \", \" b \"])\n        self.assertEqual(parse_row('\" a \",b'), [\" a \", \"b\"])\n    def test_newline_inside_quotes(self):\n        self.assertEqual(parse_row('\"a\\nb\",c'), [\"a\\nb\", \"c\"])\n    def test_quote_inside_unquoted_field_is_literal(self):\n        self.assertEqual(parse_row('a\"b,c'), ['a\"b', \"c\"])\n    def test_unterminated_quote(self):\n        for line in ('\"abc', '\"', '\"a\"\"', 'a,\"b'):\n            with self.assertRaises(ValueError):\n                parse_row(line)\n    def test_junk_after_closing_quote(self):\n        for line in ('\"a\"b', '\"a\" ,b', '\"a\"x,c'):\n            with self.assertRaises(ValueError):\n                parse_row(line)\n\nclass FormatRowTest(unittest.TestCase):\n    def test_simple_and_empty(self):\n        self.assertEqual(format_row([\"a\", \"b\", \"c\"]), \"a,b,c\")\n        self.assertEqual(format_row([]), \"\")\n        self.assertEqual(format_row([\"\"]), '\"\"')\n        self.assertEqual(format_row([\"a\", \"\", \"b\"]), \"a,,b\")\n    def test_quoting_rules(self):\n        self.assertEqual(format_row([\"a,b\", \"c\"]), '\"a,b\",c')\n        self.assertEqual(format_row(['say \"hi\"']), '\"say \"\"hi\"\"\"')\n        self.assertEqual(format_row([\"a\\nb\"]), '\"a\\nb\"')\n        self.assertEqual(format_row([\"a\\rb\"]), '\"a\\rb\"')\n        self.assertEqual(format_row([\" a \", \"b\"]), \" a ,b\")\n    def test_round_trip(self):\n        cases = [[], [\"\"], [\"a\"], [\"a\", \"\", \"b\"], [\"a,b\", 'c\"d', \"e\\nf\", \" g \", \"\"],\n                 ['\"'], [\",\", \",,\"], [\"plain\", \"fields\"]]\n        for fields in cases:\n            self.assertEqual(parse_row(format_row(fields)), fields)\n    def test_parse_then_format_canonical(self):\n        self.assertEqual(format_row(parse_row('\"a,b\",c')), '\"a,b\",c')\n        self.assertEqual(format_row(parse_row(\"a,b\")), \"a,b\")\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+  }
+}
